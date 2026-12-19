@@ -195,11 +195,19 @@ def is_plain_list_paste(lines: list[str]) -> bool:
     non_empty = [ln.strip() for ln in lines if ln.strip() and not ln.strip().startswith("```")]
     if len(non_empty) < 3:
         return False
-    bullet_hits = sum(1 for ln in non_empty if BULLET_RE.match(ln) or HEADING_RE.match(ln))
-    if bullet_hits > 0:
+    if any(BULLET_RE.match(ln) or HEADING_RE.match(ln) for ln in non_empty):
         return False
-    short_lines = sum(1 for ln in non_empty if len(ln.split()) <= 5 and not ln.endswith((".", "!", "?")))
-    return (short_lines / len(non_empty)) >= 0.75
+    candidates = [
+        strip_citations_and_parens(ln)
+        for ln in non_empty
+        if not FOOTER_INTRO_RE.match(ln)
+    ]
+    term_like = sum(
+        1
+        for c in candidates
+        if c and len(c.split()) <= 6 and not c.endswith((".", "!", "?", "।"))
+    )
+    return (term_like / max(len(candidates), 1)) >= 0.65
 
 
 def _looks_like_short_code_pair(text: str) -> bool:
